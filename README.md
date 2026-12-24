@@ -1,0 +1,50 @@
+# Repair truncated JSON with SchemaFix
+
+When a model stops streaming after a comma, a JSON parser rejects the whole response. These examples send the partial text to SchemaFix and check that the repaired object still contains the expected status.
+
+| Input | Repaired result |
+|---|---|
+| `{"status":"ok",` | `{"status":"ok"}` |
+
+[Run this example in the CoreMeters sandbox](https://coremeters.com/schemafix?utm_source=github#sandbox). The sandbox is free and requires no card.
+
+## Try it locally
+
+Clone the repository or [download the ZIP](https://github.com/cleargarmentai/coremeters-examples/archive/refs/heads/main.zip) and open the extracted folder. You only need one of the two runtimes. Both examples use the standard library and work without a paid key.
+
+```sh
+git clone https://github.com/cleargarmentai/coremeters-examples.git
+cd coremeters-examples
+```
+
+Run either command below.
+
+**Python 3.9 or newer**
+
+```sh
+python3 repair.py
+# Expected output   {'status': 'ok'}
+```
+
+**Node.js 20 or newer**
+
+```sh
+node repair.mjs
+# Expected output   { status: 'ok' }
+```
+
+Each script requests a ten-minute sandbox key, submits one sample to `https://schemafix.io/` and checks the returned value. It prints only the result. The sandbox allows five requests per minute. If you hit that limit, wait a minute before retrying.
+
+## Decide when to retry
+
+1. Parse the original response locally first. Send only malformed text that you have permission to share.
+2. Validate the repaired result against the fields and types your application requires.
+3. If a field is missing, retry generation. JSON repair cannot infer text that never arrived.
+
+For example, the repaired object above works for a status check. A workflow that also requires an order ID should request a new output.
+
+## Going to production
+
+[Review usage pricing and get a production key](https://coremeters.com/schemafix?utm_source=github#pricing). Keep the key on your server in a secret manager. Production traffic is metered. Both scripts here use sandbox keys only.
+
+If you need help, contact [Clear Garment Group](mailto:support@cleargarment.com?subject=SchemaFix%20example). Include the language, HTTP status and a minimal synthetic example. Keep real payloads, API keys, payment details and checkout links private.
