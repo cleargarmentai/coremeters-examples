@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<title>Repair or retry? · CoreMeters SchemaFix</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#1c183a;background:#f7f6fc;font:17px/1.5 system-ui,sans-serif}main{max-width:980px;margin:auto;padding:clamp(18px,5vw,60px)}header{display:flex;align-items:center;justify-content:space-between;gap:1rem;font-size:15px}header b{font-size:18px}header span{color:#493ce4;font-weight:650}h1{font-size:clamp(40px,7.5vw,76px);letter-spacing:-.065em;line-height:1.03;margin:42px 0 16px}h1 em{font-style:normal;color:#493ce4}p{margin:0 0 1.1rem;max-width:70ch}section{background:#fff;border:2px solid #211b46;border-radius:20px;box-shadow:5px 6px #211b46;padding:clamp(15px,3vw,30px);margin:2rem 0}label,legend{font-weight:650}select{display:block;width:100%;font:inherit;font-size:16px;padding:.75rem;margin-top:.5rem;background:white;color:inherit;border:1px solid #797891;border-radius:9px}fieldset{margin:22px 0 0;padding:0;border:0;min-width:0}legend{padding:0;margin-bottom:.6rem}.choices,.code{display:grid;grid-template-columns:1fr 1fr;gap:12px}.choices label{display:flex;align-items:center;gap:9px;border:1px solid #9a96ba;padding:12px;border-radius:9px;cursor:pointer;font-size:16px}.choices label:has(:checked){background:#eeebff;outline:2px solid #493ce4;border-color:transparent}input{accent-color:#493ce4;margin:0;width:18px;height:18px}.code{margin:24px 0 15px}.code div{background:#211b46;color:#fff;border-radius:12px;padding:16px;min-width:0}small{display:block;color:#cdc6ff;font-size:14px;margin-bottom:10px}code{font:15px/1.6 Menlo,monospace;overflow-wrap:anywhere}output{display:block;margin-top:10px;background:#c2f5de;border-radius:12px;padding:17px;overflow-wrap:anywhere}output.retry{background:#ffddce}strong{display:block;font-size:23px;letter-spacing:-.035em;margin-bottom:4px}footer{font-size:15px;color:#4c4765}a{color:#4030c4;text-underline-offset:3px}a:focus-visible,select:focus-visible{outline:3px solid #4030c4}a{display:inline-block;margin-right:16px;margin-bottom:12px}
+@media(max-width:660px){.choices,.code{grid-template-columns:1fr}header{flex-wrap:wrap;gap:4px}h1{margin-top:25px}.code div{padding:12px}section{margin:21px 0}body{font-size:16px}}
+</style>
+<main>
+<header><b>CoreMeters / SchemaFix</b><span>Offline demo</span></header>
+<h1>Repair or <em>retry?</em></h1>
+<p>A model stops mid-response. Change what the next step needs and see whether the same fields are enough to continue.</p>
+<section aria-label="Try a response">
+<label for="sample">1. Pick a model response</label>
+<select id="sample">
+<option>Truncated after status</option>
+<option>Valid JSON without an ID</option>
+<option>Valid JSON with a numeric ID</option>
+<option>Complete order</option>
+</select>
+<fieldset><legend>2. Choose the next step</legend>
+<div class="choices">
+<label><input type="radio" name="task" value="status" checked>Status dashboard</label>
+<label><input type="radio" name="task" value="order">Order lookup</label>
+</div></fieldset>
+<div class="code">
+<div><small>Model response</small><code id="raw"></code></div>
+<div><small id="source"></small><code id="result"></code></div>
+</div>
+<output id="decision" aria-live="polite"><strong id="action"></strong><span id="reason"></span></output>
+<noscript>Enable JavaScript to try the four examples.</noscript>
+</section>
+<footer>
+<p>The truncated example uses a recorded SchemaFix result. All other inputs parse locally. This file makes zero network requests, starts no retries and stores no data. A real order still needs verification against your own records.</p>
+<a href="https://github.com/cleargarmentai/coremeters-examples/tree/main/n8n" rel="noreferrer">Get the n8n workflow ↗</a>
+<a href="https://coremeters.com/schemafix?utm_source=example#sandbox" rel="noreferrer">Try the free sandbox ↗</a>
+</footer>
+</main>
+<script>
+const cases = [
+  {raw:'{"status":"ok",', recorded:'{"status":"ok"}'},
+  {raw:'{"status":"ok"}'},
+  {raw:'{"status":"ok","orderId":42}'},
+  {raw:'{"status":"ok","orderId":"A1"}'}
+]
+const get = id => document.getElementById(id)
+function update() {
+  const sample = cases[get('sample').selectedIndex]
+  const order = document.querySelector('input[name=task]:checked').value === 'order'
+  const json = sample.recorded || sample.raw
+  const value = JSON.parse(json)
+  const validId = typeof value.orderId === 'string' && value.orderId.trim() !== ''
+  const accept = value.status === 'ok' && (!order || validId)
+  get('raw').textContent = sample.raw
+  get('source').textContent = sample.recorded ? 'Recorded repair' : 'Parsed locally · no repair'
+  get('result').textContent = json
+  get('decision').className = accept ? '' : 'retry'
+  get('action').textContent = accept ? 'Accept' : 'Request a retry'
+  get('reason').textContent = !order ? 'The dashboard only needs status. The completed field is enough.' :
+    validId ? 'Status and the string ID A1 are present. Check A1 against your records.' :
+    value.orderId === undefined ? 'The order ID is missing. Repair cannot recover a value the model never sent.' :
+    'The order ID is a number. This lookup requires a nonempty string. Ask for a corrected response.'
+}
+document.addEventListener('change',update)
+update()
+</script>
+</html>

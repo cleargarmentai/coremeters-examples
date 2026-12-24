@@ -8,6 +8,10 @@ When a model stops streaming after a comma, a JSON parser rejects the whole resp
 
 [Run this example in the CoreMeters sandbox](https://coremeters.com/schemafix?utm_source=github#sandbox). The sandbox is free and requires no card.
 
+## Try the decision offline
+
+[Download the interactive demo](https://github.com/cleargarmentai/coremeters-examples/releases/download/n8n-v1.0.0/retry-demo.html) or [inspect its source](retry-demo.html). Open the file in a browser and change **Status dashboard** to **Order lookup**. Then compare a missing order ID, a numeric ID and a complete order. The demo uses a recorded repair and makes no network calls.
+
 ## Use n8n
 
 [Import the SchemaFix workflow](n8n/README.md) to compare two decisions on the same response. Accept the completed status field or request another generation when an order ID is required. The workflow checks valid JSON locally and only sends malformed text to the sandbox.
