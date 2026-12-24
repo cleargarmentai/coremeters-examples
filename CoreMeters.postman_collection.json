@@ -1,0 +1,136 @@
+{
+  "info": {
+    "name": "CoreMeters | Repair truncated LLM JSON with SchemaFix",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "A model dropped the closing brace. Can your workflow safely continue?\n\nRun this collection **in order** for one iteration with the Collection Runner, no environment and no saved responses. Use the desktop app or Desktop Agent if the browser blocks a cross-origin request. Both requests use the free SchemaFix sandbox. No account with CoreMeters, payment information or production key is needed.\n\n1. Issue a ten-minute trial key. It stays in local run scope. Avoid sharing response logs or saving key responses as examples.\n2. Repair synthetic raw text and check that both cost and billable units are zero. The status is usable, but an order workflow must retry because the ID is missing.\n\nSending the second request alone skips it. On HTTP 429 wait for the limit to reset. Never send private data. Production use is metered separately.\n\n[Read the n8n troubleshooting guide and join the five-developer pilot](https://coremeters.com/n8n-json-repair?utm_source=postman) · [Workflow and offline tests](https://github.com/cleargarmentai/coremeters-examples/tree/main/n8n)"
+  },
+  "auth": {
+    "type": "noauth"
+  },
+  "item": [
+    {
+      "name": "1 · Get a free sandbox key",
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      },
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [],
+        "url": {
+          "raw": "https://schemafix.io/sandbox/keys",
+          "protocol": "https",
+          "host": [
+            "schemafix",
+            "io"
+          ],
+          "path": [
+            "sandbox",
+            "keys"
+          ]
+        },
+        "description": "Start here. Up to three trial keys per ten minutes. Keep the response private."
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set('cmLocalTrial', '');"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('A temporary trial key was issued', function () {",
+              "  pm.response.to.have.status(201);",
+              "  const key = pm.response.json().api_key;",
+              "  if (typeof key !== 'string' || !/^trial1\\.\\d{10}\\.[a-f0-9]{32}\\.[a-f0-9]{64}$/.test(key)) throw Error('Expected a sandbox key');",
+              "  pm.variables.set('cmLocalTrial', key);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2 · Repair raw text and validate fields",
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      },
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "text/plain"
+          }
+        ],
+        "url": {
+          "raw": "https://schemafix.io/",
+          "protocol": "https",
+          "host": [
+            "schemafix",
+            "io"
+          ],
+          "path": [
+            ""
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"status\":\"ok\",",
+          "options": {
+            "raw": {
+              "language": "text"
+            }
+          }
+        },
+        "description": "This request uses only the trial key from the collection run. Leave the raw body as text. The ID was never supplied."
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const key = pm.variables.get('cmLocalTrial');",
+              "pm.variables.set('cmLocalTrial', '');",
+              "if (typeof key !== 'string' || !/^trial1\\.\\d{10}\\.[a-f0-9]{32}\\.[a-f0-9]{64}$/.test(key)) {",
+              "  console.warn('Run both requests in order with the Collection Runner.');",
+              "  pm.execution.skipRequest();",
+              "} else {",
+              "  pm.request.headers.upsert({key:'Authorization', value:'Bearer ' + key});",
+              "}"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Free repair with zero billable units', function () {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.headers.get('X-Cost-USD')).to.eql('0');",
+              "  pm.expect(pm.response.headers.get('X-CoreMeters-Usage-Units')).to.eql('0');",
+              "});",
+              "pm.test('Accept status. Retry if an order ID is required.', function () {",
+              "  pm.expect(pm.response.json()).to.eql({status:'ok'});",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

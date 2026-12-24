@@ -1,0 +1,12 @@
+[
+  {"raw":"{\"status\":\"ok\",","requireOrderId":false,"repair":"{\"status\":\"ok\"}","expected":"accept"},
+  {"raw":"{\"status\":\"ok\",","requireOrderId":true,"repair":"{\"status\":\"ok\"}","expected":"retry"},
+  {"raw":"{\"status\":\"ok\",\"orderId\":\"A1\"","requireOrderId":true,"repair":"{\"status\":\"ok\",\"orderId\":\"A1\"}","expected":"accept"},
+  {"raw":"{\"status\":\"ok\"}","requireOrderId":false,"expected":"accept"},
+  {"raw":"{\"status\":\"ok\"}","requireOrderId":true,"expected":"retry"},
+  {"raw":"{\"status\":\"ok\",\"orderId\":\"A1\"}","requireOrderId":true,"expected":"accept"},
+  {"raw":"{\"status\":\"ok\",\"orderId\":42}","requireOrderId":true,"expected":"retry"},
+  {"raw":"{\"status\":\"ok\",\"orderId\":\" \"}","requireOrderId":true,"expected":"retry"},
+  {"raw":"{\"status\":\"unknown\",\"orderId\":\"A1\"}","requireOrderId":true,"expected":"retry"},
+  {"raw":"[]","requireOrderId":false,"expected":"retry"}
+]

@@ -73,3 +73,18 @@ test('reject non-trial keys and unexpected or metered responses', () => {
   }
   assert.throws(() => run({ raw: '' }), /non-empty/);
 });
+
+test('ten synthetic pilot cases compare retry decisions offline', () => {
+  const cases = JSON.parse(readFileSync(new URL('./pilot.json', import.meta.url)));
+  assert.equal(cases.length, 10);
+  let baseline = 0, after = 0;
+  for (const [index, { raw, requireOrderId, repair, expected }] of cases.entries()) {
+    const { calls, item } = run({ raw, requireOrderId }, { data: repair });
+    assert.equal(calls, repair ? 2 : 0);
+    assert.equal(item.action, expected);
+    baseline += Number(Boolean(repair) || item.action === 'retry');
+    after += Number(item.action === 'retry');
+    console.log('Case', index + 1, repair ? 'repair' : 'local', item.action);
+  }
+  assert.deepEqual([baseline, after], [8, 6]);
+});

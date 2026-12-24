@@ -8,6 +8,14 @@ When a model stops streaming after a comma, a JSON parser rejects the whole resp
 
 [Run this example in the CoreMeters sandbox](https://coremeters.com/schemafix?utm_source=github#sandbox). The sandbox is free and requires no card.
 
+## Try Postman
+
+[Get the collection](https://raw.githubusercontent.com/cleargarmentai/coremeters-examples/main/CoreMeters.postman_collection.json) or [inspect the JSON](CoreMeters.postman_collection.json). In Postman, select **Import** and paste the raw link. Use **Run collection** with both requests in order, one iteration, no environment and response saving off. Use a desktop agent if needed.
+
+The first request obtains a ten-minute trial key. The second sends only the synthetic raw text to SchemaFix and checks for the repaired object, zero cost and zero billable units. The key stays in run scope. Running the second request by itself skips it. Keep the first response and logs private. For a 429, wait for the limit to reset. Production calls are metered separately.
+
+[Fix truncated JSON in n8n](https://coremeters.com/n8n-json-repair?utm_source=github) · [Join the free pilot for five workflow developers](n8n/README.md#free-developer-pilot)
+
 ## Try the decision offline
 
 [Download the interactive demo](https://github.com/cleargarmentai/coremeters-examples/releases/download/n8n-v1.0.0/retry-demo.html) or [inspect its source](retry-demo.html). Open the file in a browser and change **Status dashboard** to **Order lookup**. Then compare a missing order ID, a numeric ID and a complete order. The demo uses a recorded repair and makes no network calls.

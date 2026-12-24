@@ -4,6 +4,8 @@ A model can stop after a complete field and leave the object open. This workflow
 
 [Download the workflow JSON](https://raw.githubusercontent.com/cleargarmentai/coremeters-examples/main/n8n/schemafix.json) · [Try the browser demo](https://coremeters.com/schemafix?utm_source=n8n#sandbox)
 
+[Troubleshoot truncated JSON in n8n](https://coremeters.com/n8n-json-repair?utm_source=github) · [Join the five-developer pilot](#free-developer-pilot)
+
 ## Run the example
 
 1. Save the linked JSON file. In a blank n8n workflow, open the **…** menu and select **Import from File**. Use a recent n8n version with HTTP Request 4.3 and JavaScript Code nodes enabled.
@@ -37,3 +39,17 @@ Edit **Validate required fields** to enforce your own schema before connecting d
 ## Offline checks
 
 From the repository root, run `node --test n8n/workflow.test.mjs` with Node.js 20 or later. The tests exercise the exported code and routing with simulated HTTP responses. They make no network calls. See [n8n's import instructions](https://docs.n8n.io/workflows/export-import/) for the editor steps.
+
+## Free developer pilot
+
+We’re looking for five developers who maintain n8n or LLM workflows. Which fields do you need to trust a model response? Try [ten synthetic inputs](pilot.json) from the repository root with Node.js 20 or later.
+
+```sh
+node --test n8n/workflow.test.mjs
+```
+
+The test runs the exported decision logic offline using recorded repair outputs. No account, payment card, API key or model is required. For each case, decide whether you would accept the result. Compare your answers with the printed decisions. Cases 1 and 2 use the same input with different requirements.
+
+Retrying every parse failure and every invalid object gives eight retries. Repairing first and checking required fields gives six in these hand-picked examples. Your workflows may behave differently.
+
+[Email CoreMeters to volunteer](mailto:support@cleargarment.com?subject=CoreMeters%20n8n%20pilot). Tell us a required field, one decision you would change and why. Optional feedback includes a rough monthly count of malformed responses and what one retry costs. Please use invented examples and omit keys, logs, customer information and confidential details. Participation is voluntary and free. Production use is separate.
