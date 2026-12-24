@@ -10,11 +10,11 @@ When a model stops streaming after a comma, a JSON parser rejects the whole resp
 
 ## Try Postman
 
-[Get the collection](https://raw.githubusercontent.com/cleargarmentai/coremeters-examples/main/CoreMeters.postman_collection.json) or [inspect the JSON](CoreMeters.postman_collection.json). In Postman, select **Import** and paste the raw link. Use **Run collection** with both requests in order, one iteration, no environment and response saving off. Use a desktop agent if needed.
+[Open the public collection in Postman](https://www.postman.com/science-participant-56043428-1901403/coremeters-schemafix-json-repair-for-n8n-and-llms/collection/ywe9gku/coremeters-repair-truncated-llm-json-with-schemafix) or [download the collection](https://raw.githubusercontent.com/cleargarmentai/coremeters-examples/main/CoreMeters.postman_collection.json) or [inspect the JSON](CoreMeters.postman_collection.json). For a downloaded copy, select **Import** and choose the JSON file. Use **Run collection** with both requests in order, one iteration, no environment and response saving off. Use a desktop agent if needed.
 
 The first request obtains a ten-minute trial key. The second sends only the synthetic raw text to SchemaFix and checks for the repaired object, zero cost and zero billable units. The key stays in run scope. Running the second request by itself skips it. Keep the first response and logs private. For a 429, wait for the limit to reset. Production calls are metered separately.
 
-[Fix truncated JSON in n8n](https://coremeters.com/n8n-json-repair?utm_source=github) · [Join the free pilot for five workflow developers](n8n/README.md#free-developer-pilot)
+[Fix truncated JSON in n8n](https://coremeters.com/n8n-json-repair?utm_source=github) · [Join the free pilot for five workflow developers](https://github.com/cleargarmentai/coremeters-examples/issues/1)
 
 ## Try the decision offline
 
