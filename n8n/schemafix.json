@@ -1,0 +1,392 @@
+{
+  "name": "Repair truncated JSON and check required fields with SchemaFix",
+  "active": false,
+  "nodes": [
+    {
+      "name": "Run example",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "id": "10f4e482-0b00-4d09-9845-eb1cdb175789",
+      "position": [
+        0,
+        240
+      ],
+      "parameters": {}
+    },
+    {
+      "name": "Sample input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "id": "e8a45c1b-58d7-483c-9e7b-715d7061e935",
+      "position": [
+        220,
+        240
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Use one synthetic example at a time. Change requireOrderId to true to see a retry.\nreturn [{ json: { raw: '{\"status\":\"ok\",', requireOrderId: false } }];"
+      }
+    },
+    {
+      "name": "Parse locally",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "id": "5c2ff567-c91c-4d62-b598-5d4181f0c97a",
+      "position": [
+        440,
+        240
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const items = $input.all();\nif (items.length !== 1) throw new Error('Expected one response');\nconst { raw, requireOrderId } = items[0].json;\nif (typeof raw !== 'string' || !raw.trim() || typeof requireOrderId !== 'boolean') {\n  throw new Error('Expected non-empty text and a boolean requireOrderId');\n}\nlet needsRepair = false;\ntry { JSON.parse(raw); } catch { needsRepair = true; }\nreturn [{ json: { raw, requireOrderId, needsRepair } }];"
+      }
+    },
+    {
+      "name": "Malformed JSON?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "id": "edf5aecb-60ad-489f-ae11-ed9da33809bf",
+      "position": [
+        660,
+        240
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "615aaf1f-1693-4c77-8400-38f1d71897d2",
+              "leftValue": "={{ $json.needsRepair }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Get free sandbox key",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "id": "60276333-8efe-4939-a9ff-8eb9877cf520",
+      "position": [
+        880,
+        100
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://schemafix.io/sandbox/keys",
+        "options": {
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Check sandbox key",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "id": "ec9b885e-9630-45ab-9a28-11a8e47eb51a",
+      "position": [
+        1100,
+        100
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const { api_key } = $input.first().json;\nif (typeof api_key !== 'string' || !/^trial1[.][A-Za-z0-9._-]+$/.test(api_key)) {\n  throw new Error('A sandbox key is required');\n}\nreturn [{ json: { api_key } }];"
+      }
+    },
+    {
+      "name": "Repair via SchemaFix",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "id": "8d9fc7d4-e9c7-4b31-9055-feffe1a85908",
+      "position": [
+        1320,
+        100
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://schemafix.io/",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $json.api_key }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $('Parse locally').first().json.raw }}",
+        "options": {
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "responseFormat": "text",
+              "fullResponse": true,
+              "outputPropertyName": "data"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Validate required fields",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "id": "b2641a27-328c-4391-ab65-273a0efe8e8a",
+      "position": [
+        1560,
+        260
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const { raw, requireOrderId, needsRepair } = $('Parse locally').first().json;\nconst response = $input.first().json;\nif (needsRepair && (response.statusCode !== 200 ||\n    response.headers?.['x-cost-usd'] !== '0' ||\n    response.headers?.['x-coremeters-usage-units'] !== '0')) {\n  throw new Error('Expected a successful, unmetered sandbox response');\n}\nconst value = JSON.parse(needsRepair ? response.data : raw);\nconst object = value !== null && typeof value === 'object' && !Array.isArray(value);\nconst invalid = [];\nif (!object || value.status !== 'ok') invalid.push('status');\nif (requireOrderId && (!object || typeof value.orderId !== 'string' || !value.orderId.trim())) {\n  invalid.push('orderId');\n}\nconst accept = invalid.length === 0;\nconst result = { accept, repaired: needsRepair, invalid };\nif (accept) {\n  result.fields = { status: value.status };\n  if (requireOrderId) result.fields.orderId = value.orderId;\n}\nreturn [{ json: result }];"
+      }
+    },
+    {
+      "name": "All fields valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "id": "7c09a9e4-0af6-4472-a074-68f1ef7f5e1b",
+      "position": [
+        1780,
+        260
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "e13ae267-ea58-44e3-8888-aa02b241f369",
+              "leftValue": "={{ $json.accept }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Accept fields",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "id": "7b0f9b8b-c83c-460c-b88e-47b43f103fec",
+      "position": [
+        2000,
+        160
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const { repaired, fields } = $input.first().json;\nreturn [{ json: { action: 'accept', repaired, fields } }];"
+      }
+    },
+    {
+      "name": "Request a retry",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "id": "465620a5-2255-471c-a743-9ce9b4eb62c2",
+      "position": [
+        2000,
+        380
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Signal the caller. This example never calls a model or loops.\nconst { repaired, invalid } = $input.first().json;\nreturn [{ json: { action: 'retry', repaired, invalid } }];"
+      }
+    },
+    {
+      "name": "Start here",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "id": "bb7827df-7d6c-48e5-931a-05976b2541a6",
+      "position": [
+        0,
+        -100
+      ],
+      "parameters": {
+        "width": 620,
+        "height": 230,
+        "color": 5,
+        "content": "## Recover a partial model response\nRun once with the sample. Set **requireOrderId** to true and run again. A missing field should route to **Request a retry**.\n\nOnly malformed text goes to the free SchemaFix sandbox. Use synthetic data. Keep execution details private. [Try the browser demo](https://coremeters.com/schemafix?utm_source=n8n#sandbox)"
+      }
+    },
+    {
+      "name": "How to use the outputs",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "id": "c41e5f62-cfab-4a69-9426-ea27a3edc4e8",
+      "position": [
+        1560,
+        -110
+      ],
+      "parameters": {
+        "width": 640,
+        "height": 205,
+        "color": 7,
+        "content": "## Check the fields before using the result\n**Accept fields** returns only the expected fields. **Request a retry** names the missing or invalid fields. Neither branch calls a model.\n\nHTTP errors stop the workflow. Check the rate limit before trying again."
+      }
+    }
+  ],
+  "connections": {
+    "Run example": {
+      "main": [
+        [
+          {
+            "node": "Sample input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sample input": {
+      "main": [
+        [
+          {
+            "node": "Parse locally",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse locally": {
+      "main": [
+        [
+          {
+            "node": "Malformed JSON?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get free sandbox key": {
+      "main": [
+        [
+          {
+            "node": "Check sandbox key",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check sandbox key": {
+      "main": [
+        [
+          {
+            "node": "Repair via SchemaFix",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Repair via SchemaFix": {
+      "main": [
+        [
+          {
+            "node": "Validate required fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate required fields": {
+      "main": [
+        [
+          {
+            "node": "All fields valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Malformed JSON?": {
+      "main": [
+        [
+          {
+            "node": "Get free sandbox key",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Validate required fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "All fields valid?": {
+      "main": [
+        [
+          {
+            "node": "Accept fields",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Request a retry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false
+  }
+}

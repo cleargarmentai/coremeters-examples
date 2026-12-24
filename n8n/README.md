@@ -1,0 +1,37 @@
+# Recover a partial JSON response in n8n
+
+A model can stop after a complete field and leave the object open. This workflow parses one response locally, sends only malformed text to the free SchemaFix sandbox, and checks the fields needed for the next step.
+
+[Download the workflow JSON](https://raw.githubusercontent.com/cleargarmentai/coremeters-examples/main/n8n/schemafix.json) · [Try the browser demo](https://coremeters.com/schemafix?utm_source=n8n#sandbox)
+
+## Run the example
+
+1. Save the linked JSON file. In a blank n8n workflow, open the **…** menu and select **Import from File**. Use a recent n8n version with HTTP Request 4.3 and JavaScript Code nodes enabled.
+2. Review the nodes and select **Execute workflow**. No API key, card, package install, webhook or schedule is required. Use your existing n8n environment. Your host may count executions.
+3. Open **Accept fields**. The sample should return the following item.
+
+```json
+{"action":"accept","repaired":true,"fields":{"status":"ok"}}
+```
+
+Change **Sample input** and run again to compare the paths.
+
+| Text in `raw` | `requireOrderId` | HTTP requests | Expected result |
+|---|---|---|---|
+| `{"status":"ok",` | false | Free key + repair | Accept status |
+| `{"status":"ok",` | true | Free key + repair | Retry for missing orderId |
+| `{"status":"ok"}` | true | None | Retry for missing orderId |
+| `{"status":"ok","orderId":"A1"}` | true | None | Accept both fields |
+| `{"status":"ok","orderId":42}` | true | None | Retry for invalid orderId |
+
+## Adapt safely
+
+Use one synthetic response per run. Malformed text leaves your instance over HTTPS to `schemafix.io`. Keep private data and credentials out of samples. The temporary key is visible in intermediate node output. The export requests no saved execution data. Check your instance settings and avoid sharing execution history or pinning key data.
+
+The HTTP steps request a ten-minute trial key, check its prefix, and send the raw string without wrapping it in another JSON object. The workflow checks both zero cost and zero usage units. HTTP errors stop the run. For a rate limit, wait a minute before trying again.
+
+Edit **Validate required fields** to enforce your own schema before connecting downstream systems. A valid response can still be wrong. **Request a retry** only returns a decision. If you add a generation step, cap retries and keep irreversible actions downstream of validation.
+
+## Offline checks
+
+From the repository root, run `node --test n8n/workflow.test.mjs` with Node.js 20 or later. The tests exercise the exported code and routing with simulated HTTP responses. They make no network calls. See [n8n's import instructions](https://docs.n8n.io/workflows/export-import/) for the editor steps.

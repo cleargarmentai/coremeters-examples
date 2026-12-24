@@ -1,4 +1,4 @@
-# Repair truncated JSON with SchemaFix
+# Repair truncated LLM JSON with Python, Node.js or n8n
 
 When a model stops streaming after a comma, a JSON parser rejects the whole response. These examples send the partial text to SchemaFix and check that the repaired object still contains the expected status.
 
@@ -8,7 +8,11 @@ When a model stops streaming after a comma, a JSON parser rejects the whole resp
 
 [Run this example in the CoreMeters sandbox](https://coremeters.com/schemafix?utm_source=github#sandbox). The sandbox is free and requires no card.
 
-## Try it locally
+## Use n8n
+
+[Import the SchemaFix workflow](n8n/README.md) to compare two decisions on the same response. Accept the completed status field or request another generation when an order ID is required. The workflow checks valid JSON locally and only sends malformed text to the sandbox.
+
+## Run Python or Node.js
 
 Clone the repository or [download the ZIP](https://github.com/cleargarmentai/coremeters-examples/archive/refs/heads/main.zip) and open the extracted folder. You only need one of the two runtimes. Both examples use the standard library and work without a paid key.
 
@@ -45,6 +49,6 @@ For example, the repaired object above works for a status check. A workflow that
 
 ## Going to production
 
-[Review usage pricing and get a production key](https://coremeters.com/schemafix?utm_source=github#pricing). Keep the key on your server in a secret manager. Production traffic is metered. Both scripts here use sandbox keys only.
+[Review usage pricing and get a production key](https://coremeters.com/schemafix?utm_source=github#pricing). Keep the key on your server in a secret manager. Production traffic is metered. In one month, 10,000 standard calls cost $1 and 100,000 cost $5.50. Both scripts here use sandbox keys only.
 
 If you need help, contact [Clear Garment Group](mailto:support@cleargarment.com?subject=SchemaFix%20example). Include the language, HTTP status and a minimal synthetic example. Keep real payloads, API keys, payment details and checkout links private.
