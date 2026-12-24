@@ -34,7 +34,7 @@ function run(sample, response = {}, apiKey = key) {
         assert.equal(item.api_key, key);
         assert.equal(p.url, 'https://schemafix.io/');
         assert.equal(p.contentType, 'raw');
-        assert.equal(p.rawContentType, 'application/json');
+        assert.equal(p.rawContentType, 'text/plain');
         assert.equal(p.body, "={{ $('Parse locally').first().json.raw }}");
         assert.deepEqual(p.headerParameters.parameters, [{ name: 'Authorization', value: "={{ 'Bearer ' + $json.api_key }}" }]);
         assert.equal(p.options.response.response.outputPropertyName, 'data');

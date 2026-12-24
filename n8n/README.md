@@ -28,6 +28,8 @@ Change **Sample input** and run again to compare the paths.
 
 Use one synthetic response per run. Malformed text leaves your instance over HTTPS to `schemafix.io`. Keep private data and credentials out of samples. The temporary key is visible in intermediate node output. The export requests no saved execution data. Check your instance settings and avoid sharing execution history or pinning key data.
 
+Keep **Repair via SchemaFix** set to **Raw** with content type `text/plain`. With `application/json`, n8n 2.50.20 wrapped the truncated input in quotes, so the validator received a string and rejected the status. If you downloaded an earlier copy, update that field or import the latest file.
+
 The HTTP steps request a ten-minute trial key, check its prefix, and send the raw string without wrapping it in another JSON object. The workflow checks both zero cost and zero usage units. HTTP errors stop the run. For a rate limit, wait a minute before trying again.
 
 Edit **Validate required fields** to enforce your own schema before connecting downstream systems. A valid response can still be wrong. **Request a retry** only returns a decision. If you add a generation step, cap retries and keep irreversible actions downstream of validation.

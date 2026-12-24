@@ -139,7 +139,7 @@
         },
         "sendBody": true,
         "contentType": "raw",
-        "rawContentType": "application/json",
+        "rawContentType": "text/plain",
         "body": "={{ $('Parse locally').first().json.raw }}",
         "options": {
           "redirect": {
