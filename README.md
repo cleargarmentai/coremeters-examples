@@ -1,16 +1,26 @@
-# Repair truncated LLM JSON with Python, Node.js or n8n
+# Repair or retry truncated LLM JSON in n8n?
 
-When a model stops streaming after a comma, a JSON parser rejects the whole response. These examples send the partial text to SchemaFix and check that the repaired object still contains the expected status.
+**[Try the interactive demo](https://coremeters.com/n8n-json-repair?utm_source=github#demo)** · [Download the n8n workflow](https://github.com/cleargarmentai/coremeters-examples/releases/download/n8n-v1.0.0/schemafix.json) · [Volunteer for the free pilot](https://github.com/cleargarmentai/coremeters-examples/issues/1)
 
-| Input | Repaired result |
-|---|---|
-| `{"status":"ok",` | `{"status":"ok"}` |
+Switch **Status only** to **Order lookup**. The demo runs four synthetic examples in your browser without an install, account or model call.
 
-[Run this example in the CoreMeters sandbox](https://coremeters.com/schemafix?utm_source=github#sandbox). The sandbox is free and requires no card.
+| Model output | Recorded SchemaFix result | Status only | Order lookup |
+|---|---|---|---|
+| `{"status":"ok",` | `{"status":"ok"}` | Accept | Retry for missing `orderId` |
+
+## Run in n8n
+
+1. Download [schemafix.json](https://github.com/cleargarmentai/coremeters-examples/releases/download/n8n-v1.0.0/schemafix.json) and select **Import from File** in an empty workflow.
+2. Execute once with the synthetic input. Open **Accept fields** to see the repaired status.
+3. Set `requireOrderId` to `true` in **Sample input** and run again. **Request a retry** reports the missing ID. It never calls a model.
+
+Malformed input goes to the free SchemaFix sandbox. Use only synthetic data and keep execution logs private. Your n8n host may count runs. [Review the workflow and offline tests](n8n/README.md) or [try the free sandbox](https://coremeters.com/n8n-json-repair?utm_source=github#sandbox).
 
 ## Try Postman
 
-[Open the public collection in Postman](https://www.postman.com/science-participant-56043428-1901403/coremeters-schemafix-json-repair-for-n8n-and-llms/collection/ywe9gku/coremeters-repair-truncated-llm-json-with-schemafix) or [download the collection](https://raw.githubusercontent.com/cleargarmentai/coremeters-examples/main/CoreMeters.postman_collection.json) or [inspect the JSON](CoreMeters.postman_collection.json). For a downloaded copy, select **Import** and choose the JSON file. Use **Run collection** with both requests in order, one iteration, no environment and response saving off. Use a desktop agent if needed.
+[![Run in Postman](https://run.pstmn.io/button.svg)](https://god.gw.postman.com/run-collection/61053051-50d45a18-de5d-45ff-ac6b-38be93f92064?action=collection%2Ffork&source=rip_markdown&collection-url=entityId%3D61053051-50d45a18-de5d-45ff-ac6b-38be93f92064%26entityType%3Dcollection%26workspaceId%3D164044dd-0607-4f20-8ce1-8871a90d47de)
+
+Use the button to fork the collection, or [preview it on Postman](https://www.postman.com/science-participant-56043428-1901403/coremeters-schemafix-json-repair-for-n8n-and-llms/collection/ywe9gku/coremeters-repair-truncated-llm-json-with-schemafix). You can also [download the collection](https://raw.githubusercontent.com/cleargarmentai/coremeters-examples/main/CoreMeters.postman_collection.json) or [inspect the JSON](CoreMeters.postman_collection.json). For a downloaded copy, select **Import** and choose the JSON file. Use **Run collection** with both requests in order, one iteration, no environment and response saving off. Use a desktop agent if needed.
 
 The first request obtains a ten-minute trial key. The second sends only the synthetic raw text to SchemaFix and checks for the repaired object, zero cost and zero billable units. The key stays in run scope. Running the second request by itself skips it. Keep the first response and logs private. For a 429, wait for the limit to reset. Production calls are metered separately.
 
@@ -19,10 +29,6 @@ The first request obtains a ten-minute trial key. The second sends only the synt
 ## Try the decision offline
 
 [Download the interactive demo](https://github.com/cleargarmentai/coremeters-examples/releases/download/n8n-v1.0.0/retry-demo.html) or [inspect its source](retry-demo.html). Open the file in a browser and change **Status dashboard** to **Order lookup**. Then compare a missing order ID, a numeric ID and a complete order. The demo uses a recorded repair and makes no network calls.
-
-## Use n8n
-
-[Import the SchemaFix workflow](n8n/README.md) to compare two decisions on the same response. Accept the completed status field or request another generation when an order ID is required. The workflow checks valid JSON locally and only sends malformed text to the sandbox.
 
 ## Run Python or Node.js
 

@@ -88,3 +88,12 @@ test('ten synthetic pilot cases compare retry decisions offline', () => {
   }
   assert.deepEqual([baseline, after], [8, 6]);
 });
+
+test('the public quickstarts use the counted workflow release and browser demo', () => {
+  for (const path of ['./README.md','../README.md']) {
+    const readme = readFileSync(new URL(path, import.meta.url), 'utf8');
+    assert.ok(readme.includes('https://github.com/cleargarmentai/coremeters-examples/releases/download/n8n-v1.0.0/schemafix.json'));
+    assert.ok(readme.includes('https://coremeters.com/n8n-json-repair?utm_source=github#demo'));
+    assert.ok(!readme.includes('/main/n8n/schemafix.json'));
+  }
+});
